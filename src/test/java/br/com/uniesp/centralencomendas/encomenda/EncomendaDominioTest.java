@@ -69,8 +69,11 @@ class EncomendaDominioTest {
 
         SolicitacaoAlteracao alteracao = encomenda.solicitarAlteracao("Incluir tag extra", new BigDecimal("30.00"), atendente);
         assertThatThrownBy(encomenda::marcarComoPronto).isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> encomenda.aprovarAlteracao(alteracao, atendente, new BigDecimal("30.00"), "Ok"))
+                .isInstanceOf(RegraNegocioException.class);
 
         encomenda.aprovarAlteracao(alteracao, producao, new BigDecimal("30.00"), "Aprovado");
+        assertThat(encomenda.calcularCustoExtraAlteracoes()).isEqualByComparingTo("30.00");
         encomenda.marcarComoPronto();
 
         // Trava 04: bloqueia entrega com saldo pendente

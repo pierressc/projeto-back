@@ -66,6 +66,7 @@ package "encomenda.entity" {
         + calcularSaldoAReceber() : BigDecimal
         + sinalEstaPago() : boolean
         + todosMateriaisComprados() : boolean
+        + calcularCustoExtraAlteracoes() : BigDecimal
     }
 
     class ItemEncomenda {

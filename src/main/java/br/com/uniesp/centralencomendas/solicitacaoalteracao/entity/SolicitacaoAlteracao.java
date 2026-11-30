@@ -2,6 +2,7 @@ package br.com.uniesp.centralencomendas.solicitacaoalteracao.entity;
 
 import br.com.uniesp.centralencomendas.colaborador.entity.Colaborador;
 import br.com.uniesp.centralencomendas.encomenda.entity.Encomenda;
+import br.com.uniesp.centralencomendas.shared.enums.SetorColaborador;
 import br.com.uniesp.centralencomendas.shared.enums.StatusSolicitacaoAlteracao;
 import br.com.uniesp.centralencomendas.shared.exception.RegraNegocioException;
 import jakarta.persistence.Column;
@@ -114,6 +115,10 @@ public class SolicitacaoAlteracao {
         }
         if (avaliador == null) {
             throw new RegraNegocioException("O colaborador avaliador e obrigatorio.");
+        }
+        if (avaliador.getSetor() != SetorColaborador.PRODUCAO
+                && avaliador.getSetor() != SetorColaborador.ADMINISTRACAO) {
+            throw new RegraNegocioException("Apenas a Producao ou Administracao pode avaliar alteracoes.");
         }
     }
 

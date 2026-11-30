@@ -164,14 +164,48 @@ class CentralEncomendasApiTest {
         mockMvc.perform(patch("/api/encomendas/{id}/entregar", encomendaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ENTREGUE"))
-                .andExpect(jsonPath("$.saldoAReceber").value(0));
+                .andExpect(jsonPath("$.saldoAReceber").value(0))
+                .andExpect(jsonPath("$.custoExtraAlteracoes").value(25.00));
 
-        // Consulta de agenda e resumo WhatsApp
+        // Encomenda cancelada nao deve aparecer na agenda
+        long canceladaId = postAndGetId("/api/encomendas", """
+                {
+                  "codigo": "ENC-API-CANCEL",
+                  "clienteId": %d,
+                  "atendenteId": %d,
+                  "canalOrigem": "INSTAGRAM",
+                  "dataPrazoEntrega": "2026-12-06",
+                  "tipoEntrega": "RETIRADA_LOJA",
+                  "valorSinalExigido": 50.00
+                }
+                """.formatted(clienteId, atendenteId));
+
+        mockMvc.perform(patch("/api/encomendas/{id}/cancelar", canceladaId)
+                        .param("motivo", "Cliente desistiu"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELADO"));
+
+        // Consulta de agenda (ignora cancelados), busca rapida, resumo gerencial e WhatsApp
         mockMvc.perform(get("/api/encomendas/agenda")
                         .param("inicio", "2026-12-01")
                         .param("fim", "2026-12-07"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
+
+        mockMvc.perform(get("/api/encomendas").param("codigo", "ENC-API-001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+
+        mockMvc.perform(get("/api/encomendas").param("clienteId", String.valueOf(clienteId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+
+        mockMvc.perform(get("/api/encomendas/resumo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entregue").value(1))
+                .andExpect(jsonPath("$.cancelado").value(1))
+                .andExpect(jsonPath("$.pedidosComCustoExtra").value(1))
+                .andExpect(jsonPath("$.totalAReceber").value(0));
 
         mockMvc.perform(get("/api/encomendas/{id}/resumo-whatsapp", encomendaId))
                 .andExpect(status().isOk())
