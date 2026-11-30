@@ -4,6 +4,7 @@ import br.com.uniesp.centralencomendas.encomenda.dto.CriarEncomendaRequest;
 import br.com.uniesp.centralencomendas.encomenda.dto.EncomendaResponse;
 import br.com.uniesp.centralencomendas.encomenda.dto.ItemEncomendaRequest;
 import br.com.uniesp.centralencomendas.encomenda.dto.MaterialEncomendaRequest;
+import br.com.uniesp.centralencomendas.encomenda.dto.ResumoPainelResponse;
 import br.com.uniesp.centralencomendas.encomenda.service.EncomendaService;
 import br.com.uniesp.centralencomendas.shared.enums.StatusEncomenda;
 import jakarta.validation.Valid;
@@ -41,8 +42,17 @@ public class EncomendaController {
     }
 
     @GetMapping
-    public List<EncomendaResponse> listar(@RequestParam(required = false) StatusEncomenda status) {
-        return encomendaService.listar(status);
+    public List<EncomendaResponse> listar(
+            @RequestParam(required = false) StatusEncomenda status,
+            @RequestParam(required = false) Long clienteId,
+            @RequestParam(required = false) String codigo
+    ) {
+        return encomendaService.listar(status, clienteId, codigo);
+    }
+
+    @GetMapping("/resumo")
+    public ResumoPainelResponse obterResumoPainel() {
+        return encomendaService.obterResumoPainel();
     }
 
     @GetMapping("/agenda")

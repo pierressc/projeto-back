@@ -302,17 +302,19 @@ public class Encomenda {
         return materiais.stream().allMatch(MaterialEncomenda::isComprado);
     }
 
+    public BigDecimal calcularCustoExtraAlteracoes() {
+        return solicitacoesAlteracao.stream()
+                .filter(s -> s.getStatus() == StatusSolicitacaoAlteracao.APROVADA)
+                .map(SolicitacaoAlteracao::getCustoAdicional)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private void recalcularValorTotal() {
         BigDecimal totalItens = itens.stream()
                 .map(ItemEncomenda::calcularSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalAdicionais = solicitacoesAlteracao.stream()
-                .filter(s -> s.getStatus() == StatusSolicitacaoAlteracao.APROVADA)
-                .map(SolicitacaoAlteracao::getCustoAdicional)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        this.valorTotal = totalItens.add(totalAdicionais);
+        this.valorTotal = totalItens.add(calcularCustoExtraAlteracoes());
     }
 
     public Long getId() {

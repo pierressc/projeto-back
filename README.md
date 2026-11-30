@@ -74,7 +74,7 @@ src/main/java/br/com/uniesp/centralencomendas/
 * **Clientes (`/api/clientes`):** `POST`, `GET`, `GET /{id}`, `PUT /{id}`
 * **Colaboradores (`/api/colaboradores`):** `POST`, `GET`, `GET /{id}`, `PUT /{id}`, `PATCH /{id}/ativar`, `PATCH /{id}/desativar`
 * **Encomendas (`/api/encomendas`):**
-  * `POST`, `GET` (`?status=...`), `GET /agenda?inicio=YYYY-MM-DD&fim=YYYY-MM-DD`, `GET /{id}`, `GET /{id}/resumo-whatsapp`
+  * `POST`, `GET` (`?status=...&clienteId=...&codigo=...`), `GET /resumo`, `GET /agenda?inicio=YYYY-MM-DD&fim=YYYY-MM-DD`, `GET /{id}`, `GET /{id}/resumo-whatsapp`
   * `POST /{id}/itens`, `DELETE /{id}/itens/{itemId}`
   * `POST /{id}/materiais`, `PATCH /{id}/materiais/{materialId}/comprar`
   * `PATCH /{id}/liberar-producao`, `PATCH /{id}/pronto`, `PATCH /{id}/entregar`, `PATCH /{id}/cancelar?motivo=...`
@@ -102,6 +102,9 @@ mvn test
 ```bash
 mvn spring-boot:run
 ```
+
+Com a aplicação rodando, a documentação interativa (Swagger UI) fica disponível em:
+* `http://localhost:8080/swagger-ui.html`
 
 ---
 

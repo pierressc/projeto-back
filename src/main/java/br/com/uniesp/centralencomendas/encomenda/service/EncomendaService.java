@@ -8,6 +8,7 @@ import br.com.uniesp.centralencomendas.encomenda.dto.CriarEncomendaRequest;
 import br.com.uniesp.centralencomendas.encomenda.dto.EncomendaResponse;
 import br.com.uniesp.centralencomendas.encomenda.dto.ItemEncomendaRequest;
 import br.com.uniesp.centralencomendas.encomenda.dto.MaterialEncomendaRequest;
+import br.com.uniesp.centralencomendas.encomenda.dto.ResumoPainelResponse;
 import br.com.uniesp.centralencomendas.encomenda.entity.Encomenda;
 import br.com.uniesp.centralencomendas.encomenda.entity.ItemEncomenda;
 import br.com.uniesp.centralencomendas.encomenda.entity.MaterialEncomenda;
@@ -17,6 +18,7 @@ import br.com.uniesp.centralencomendas.shared.exception.RecursoNaoEncontradoExce
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -63,19 +65,56 @@ public class EncomendaService {
     }
 
     @Transactional(readOnly = true)
-    public List<EncomendaResponse> listar(StatusEncomenda status) {
-        List<Encomenda> encomendas = (status == null)
-                ? encomendaRepository.findAllByOrderByDataPrazoEntregaAsc()
-                : encomendaRepository.findByStatusOrderByDataPrazoEntregaAsc(status);
+    public List<EncomendaResponse> listar(StatusEncomenda status, Long clienteId, String codigo) {
+        if (codigo != null && !codigo.isBlank()) {
+            return encomendaRepository.findByCodigoIgnoreCase(codigo.trim())
+                    .map(EncomendaResponse::from)
+                    .map(List::of)
+                    .orElse(List.of());
+        }
+        List<Encomenda> encomendas;
+        if (clienteId != null) {
+            encomendas = encomendaRepository.findByClienteIdOrderByDataPrazoEntregaAsc(clienteId);
+            if (status != null) {
+                encomendas = encomendas.stream().filter(e -> e.getStatus() == status).toList();
+            }
+        } else if (status != null) {
+            encomendas = encomendaRepository.findByStatusOrderByDataPrazoEntregaAsc(status);
+        } else {
+            encomendas = encomendaRepository.findAllByOrderByDataPrazoEntregaAsc();
+        }
         return encomendas.stream().map(EncomendaResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
     public List<EncomendaResponse> consultarAgenda(LocalDate inicio, LocalDate fim) {
-        return encomendaRepository.findByDataPrazoEntregaBetweenOrderByDataPrazoEntregaAsc(inicio, fim)
+        return encomendaRepository
+                .findByDataPrazoEntregaBetweenAndStatusNotOrderByDataPrazoEntregaAsc(inicio, fim, StatusEncomenda.CANCELADO)
                 .stream()
                 .map(EncomendaResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ResumoPainelResponse obterResumoPainel() {
+        List<Encomenda> todas = encomendaRepository.findAll();
+        long aguardando = todas.stream().filter(e -> e.getStatus() == StatusEncomenda.AGUARDANDO_SINAL_MATERIAL).count();
+        long emProducao = todas.stream().filter(e -> e.getStatus() == StatusEncomenda.EM_PRODUCAO).count();
+        long pronto = todas.stream().filter(e -> e.getStatus() == StatusEncomenda.PRONTO).count();
+        long entregue = todas.stream().filter(e -> e.getStatus() == StatusEncomenda.ENTREGUE).count();
+        long cancelado = todas.stream().filter(e -> e.getStatus() == StatusEncomenda.CANCELADO).count();
+
+        long comCustoExtra = todas.stream()
+                .filter(e -> e.getStatus() != StatusEncomenda.CANCELADO)
+                .filter(e -> e.calcularCustoExtraAlteracoes().compareTo(BigDecimal.ZERO) > 0)
+                .count();
+
+        BigDecimal totalAReceber = todas.stream()
+                .filter(e -> e.getStatus() != StatusEncomenda.CANCELADO)
+                .map(Encomenda::calcularSaldoAReceber)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new ResumoPainelResponse(aguardando, emProducao, pronto, entregue, cancelado, comCustoExtra, totalAReceber);
     }
 
     @Transactional(readOnly = true)

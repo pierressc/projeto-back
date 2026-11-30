@@ -30,6 +30,7 @@ public record EncomendaResponse(
         BigDecimal valorSinalExigido,
         BigDecimal totalPago,
         BigDecimal saldoAReceber,
+        BigDecimal custoExtraAlteracoes,
         String observacoes,
         List<ItemResumo> itens,
         List<MaterialResumo> materiais
@@ -91,6 +92,7 @@ public record EncomendaResponse(
                 encomenda.getValorSinalExigido(),
                 encomenda.calcularTotalPago(),
                 encomenda.calcularSaldoAReceber(),
+                encomenda.calcularCustoExtraAlteracoes(),
                 encomenda.getObservacoes(),
                 encomenda.getItens().stream().map(ItemResumo::from).toList(),
                 encomenda.getMateriais().stream().map(MaterialResumo::from).toList()

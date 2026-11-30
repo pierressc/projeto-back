@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface EncomendaRepository extends JpaRepository<Encomenda, Long> {
 
@@ -13,5 +14,13 @@ public interface EncomendaRepository extends JpaRepository<Encomenda, Long> {
 
     List<Encomenda> findByStatusOrderByDataPrazoEntregaAsc(StatusEncomenda status);
 
-    List<Encomenda> findByDataPrazoEntregaBetweenOrderByDataPrazoEntregaAsc(LocalDate inicio, LocalDate fim);
+    List<Encomenda> findByClienteIdOrderByDataPrazoEntregaAsc(Long clienteId);
+
+    Optional<Encomenda> findByCodigoIgnoreCase(String codigo);
+
+    List<Encomenda> findByDataPrazoEntregaBetweenAndStatusNotOrderByDataPrazoEntregaAsc(
+            LocalDate inicio,
+            LocalDate fim,
+            StatusEncomenda statusExcluido
+    );
 }
